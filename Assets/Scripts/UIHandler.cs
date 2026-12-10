@@ -11,6 +11,7 @@ public class UIHandler : MonoBehaviour
     public float fadeDuration;
     public TextMeshProUGUI playerAmmo;
     public TextMeshProUGUI grenadeAmmo;
+    public WeaponSwitcher myWeaponSwitcher;
     public PlayerMovement myPlayerMovement;
     public Shoot myShoot;
     public ThrowingTutorial myThrowable;
@@ -25,8 +26,38 @@ public class UIHandler : MonoBehaviour
 
     void Start()
     {
-        playerAmmo.text = myShoot.playerAmmoInGun + "-" + myShoot.playerSpareAmmo;
+        // Fill in references left empty in the Inspector
+        if (myShoot == null)
+            myShoot = FindFirstObjectByType<Shoot>();
+        if (myWeaponSwitcher == null)
+            myWeaponSwitcher = FindFirstObjectByType<WeaponSwitcher>();
+        if (myShoot == null)
+            Debug.LogWarning("UIHandler: no Shoot component found, so ammo can't be shown.", this);
+        UpdateWeaponUI();
         grenadeAmmo.text = "Grenades: " + myThrowable.totalThrows;
+    }
+
+    // Ammo / name / slot bar for whichever gun is equipped
+    private void UpdateWeaponUI()
+    {
+        Weapon w = myShoot != null ? myShoot.currentWeapon : null;
+
+        if (w == null)
+        {
+            playerAmmo.text = "No weapon"; // see Console: WeaponSwitcher / Weapon setup is missing
+        }
+        else
+        {
+            if (myShoot.isReloading == true)
+            {
+                playerAmmo.text = "Reloading...";
+            }
+            else
+            {
+                playerAmmo.text = w.ammoInGun + "-" + w.spareAmmo;
+            }
+        }
+
     }
 
     private void Awake()
@@ -37,7 +68,7 @@ public class UIHandler : MonoBehaviour
 
     void Update()
     {
-        playerAmmo.text = myShoot.playerAmmoInGun + "-" + myShoot.playerSpareAmmo;
+        UpdateWeaponUI();
         grenadeAmmo.text = "Grenades: " + myThrowable.totalThrows;
         // [Placeholder]
         healthBarImage.fillAmount = (float)myPlayerMovement.health / myPlayerMovement.maxHealth;

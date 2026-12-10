@@ -4,6 +4,8 @@ using Unity.Mathematics;
 using Unity.VisualScripting;
 using UnityEngine;
 
+// Fires whichever Weapon is currently equipped (set by WeaponSwitcher via Equip).
+// Per-gun data (ammo, damage, effects...) lives on the Weapon component of each gun.
 public class Shoot : MonoBehaviour
 {
     [SerializeField]
@@ -16,23 +18,11 @@ public class Shoot : MonoBehaviour
 
     private Camera _camera;
 
-    public int playerWeaponDamage;
-    public int playerAmmoInGun;
-    public int playerMagazineCapacity;
-    public int playerSpareAmmo;
+    [Header("Equipped weapon (set by WeaponSwitcher)")]
+    public Weapon currentWeapon;
+
     public bool isReloading;
-    public float reloadTime;
-    public float shootDelay;
     public bool isShooting;
-    public Animator handgunAnimator;
-    public AudioSource handgunShot;
-    public ParticleSystem muzzleParticleSystem;
-    public Light muzzleLight;
-    public bool chargingWeapon;
-    public bool isProjectileGun;
-    public GameObject projectile;
-    public Transform rotatingBarrel;
-    public int rotatingBarrelSpeed;
     public LayerMask shootableLayers;
 
     // Start is called before the first frame update
@@ -42,19 +32,46 @@ public class Shoot : MonoBehaviour
 
     }
 
+    void Start()
+    {
+        // Setup check: without a WeaponSwitcher nothing ever gets equipped, so the gun won't fire
+        // and the ammo UI shows "No weapon".
+        if (currentWeapon == null && FindFirstObjectByType<WeaponSwitcher>() == null)
+        {
+            Debug.LogWarning("Shoot: no weapon equipped and no WeaponSwitcher in the scene. Add WeaponSwitcher to PlayerCamera and a Weapon component to each gun.", this);
+        }
+    }
+
+    // Swap to another gun. Cancels any pending reload / fire delay so they
+    // don't finish on the new gun.
+    public void Equip(Weapon weapon)
+    {
+        CancelInvoke(nameof(ReloadGun));
+        CancelInvoke(nameof(SetIsShootingToFalse));
+        isReloading = false;
+        isShooting = false;
+        if (currentWeapon != null && currentWeapon.muzzleLight != null)
+            currentWeapon.muzzleLight.enabled = false;
+        currentWeapon = weapon;
+    }
+
     // Update is called once per frame
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.R) && isReloading == false && playerSpareAmmo > 0 && playerAmmoInGun < playerMagazineCapacity)
+        Weapon w = currentWeapon;
+        if (w == null)
+            return;
+
+        if (Input.GetKeyDown(KeyCode.R) && isReloading == false && w.CanReload)
         {
             isReloading = true;
-            handgunAnimator.SetTrigger("Reload");
-            Invoke("ReloadGun", reloadTime);
+            if (w.animator != null) w.animator.SetTrigger("Reload");
+            Invoke(nameof(ReloadGun), w.reloadTime);
         }
 
-        if (isReloading == false)
+        if (isReloading == false && w.rotatingBarrel != null && w.rotatingBarrelSpeed != 0)
         {
-            rotatingBarrel.transform.Rotate(0, 0, -rotatingBarrelSpeed * Time.deltaTime);
+            w.rotatingBarrel.Rotate(0, 0, -w.rotatingBarrelSpeed * Time.deltaTime);
         }
 
         // If reloading can't shoot
@@ -68,31 +85,32 @@ public class Shoot : MonoBehaviour
             _timeMouseButtonDown = Time.time;
         }
 
-        if (Input.GetMouseButtonUp(0) && playerAmmoInGun > 0 && isProjectileGun)
+        if (Input.GetMouseButtonUp(0) && w.ammoInGun > 0 && w.isProjectileGun)
         {
-            if (rotatingBarrel != null) 
+            if (w.rotatingBarrel != null && w.projectile != null)
             {
                 // spawn projectile and match rotation to barrel
-                Instantiate(projectile, rotatingBarrel.position, rotatingBarrel.rotation);
-                playerAmmoInGun = playerAmmoInGun - 1;
+                Instantiate(w.projectile, w.rotatingBarrel.position, w.rotatingBarrel.rotation);
+                w.ammoInGun = w.ammoInGun - 1;
                 isShooting = true;
-                Invoke("SetIsShootingToFalse", shootDelay);
-                //projectile.transform.rotation = rotatingBarrel.rotation;
-                //projectile.transform.position = rotatingBarrel.position;
+                Invoke(nameof(SetIsShootingToFalse), w.shootDelay);
             }
         }
 
         // Raycast Shoot function
-        if (Input.GetMouseButtonUp(0) && playerAmmoInGun > 0 && !isProjectileGun)
+        if (Input.GetMouseButtonUp(0) && w.ammoInGun > 0 && !w.isProjectileGun)
         {
             isShooting = true;
-            handgunAnimator.SetTrigger("Shoot");
-            Invoke ("SetIsShootingToFalse", shootDelay);
-            playerAmmoInGun = playerAmmoInGun - 1;
-            handgunShot.Play();
-            muzzleParticleSystem.Play();
-            muzzleLight.enabled = true;
-            StartCoroutine(DisableLightAfterDelay(0.1f));
+            if (w.animator != null) w.animator.SetTrigger("Shoot");
+            Invoke(nameof(SetIsShootingToFalse), w.shootDelay);
+            w.ammoInGun = w.ammoInGun - 1;
+            if (w.shotSound != null) w.shotSound.Play();
+            if (w.muzzleParticleSystem != null) w.muzzleParticleSystem.Play();
+            if (w.muzzleLight != null)
+            {
+                w.muzzleLight.enabled = true;
+                StartCoroutine(DisableLightAfterDelay(w.muzzleLight, 0.1f));
+            }
             Ray ray = new Ray(_camera.transform.position, _camera.transform.forward);
             if (Physics.Raycast(ray, out RaycastHit hitInfo, 9999f, shootableLayers, QueryTriggerInteraction.Ignore))
             {
@@ -105,7 +123,7 @@ public class Shoot : MonoBehaviour
                     float forcePercentage;
                     float forceMagnitude;  //Mathf.Lerp(1, _maximumForce, forcePercentage);
 
-                    if ( chargingWeapon == false)
+                    if (w.chargingWeapon == false)
                     {
                         forcePercentage = 1;
                     }
@@ -130,18 +148,18 @@ public class Shoot : MonoBehaviour
 
                     zombie.TriggerRagdoll(force, hitInfo.point);
                     ScoreTracker myScoreTracker = FindObjectOfType<ScoreTracker>();
-                    if (zombie.zombieHealth > playerWeaponDamage)
+                    if (zombie.zombieHealth > w.damage)
                     {
-                        myScoreTracker.damageScore += playerWeaponDamage;
+                        myScoreTracker.damageScore += w.damage;
                     }
                     else if (zombie.zombieHealth > 0)
                     {
                         myScoreTracker.damageScore += zombie.zombieHealth;
                         myScoreTracker.killScore += 1;
-                        
+
                     }
-                    
-                    zombie.zombieHealth = zombie.zombieHealth - playerWeaponDamage;
+
+                    zombie.zombieHealth = zombie.zombieHealth - w.damage;
                     Debug.Log("Zombie hit by weapon");
                     hitInfo.transform.GetComponent<Rigidbody>().AddForce(transform.forward * forceMagnitude, ForceMode.Impulse);
                 }
@@ -150,13 +168,13 @@ public class Shoot : MonoBehaviour
             }
 
         }
-        
+
     }
 
-    public IEnumerator DisableLightAfterDelay(float delay)
+    public IEnumerator DisableLightAfterDelay(Light light, float delay)
     {
         yield return new WaitForSeconds(delay);
-        muzzleLight.enabled = false;
+        if (light != null) light.enabled = false;
     }
     public void SetIsShootingToFalse()
     {
@@ -165,21 +183,22 @@ public class Shoot : MonoBehaviour
 
     public void ReloadGun()
     {
-        if (playerAmmoInGun == playerMagazineCapacity) // If ammo full return
+        Weapon w = currentWeapon;
+        isReloading = false;
+        if (w == null || w.ammoInGun == w.magazineCapacity) // If ammo full return
         {
             return;
         }
-        int ammoToRemove = playerMagazineCapacity - playerAmmoInGun;
-        if (ammoToRemove <= playerSpareAmmo)
+        int ammoToRemove = w.magazineCapacity - w.ammoInGun;
+        if (ammoToRemove <= w.spareAmmo)
         {
-            playerSpareAmmo = playerSpareAmmo - ammoToRemove;
-            playerAmmoInGun = playerMagazineCapacity;
+            w.spareAmmo = w.spareAmmo - ammoToRemove;
+            w.ammoInGun = w.magazineCapacity;
         }
         else
         {
-            playerAmmoInGun = playerAmmoInGun + playerSpareAmmo;
-            playerSpareAmmo = 0;
+            w.ammoInGun = w.ammoInGun + w.spareAmmo;
+            w.spareAmmo = 0;
         }
-        isReloading = false;
     }
 }
