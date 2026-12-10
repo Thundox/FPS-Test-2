@@ -24,7 +24,7 @@ RenderSettings:
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 4
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 0}
   m_HaloStrength: 0.5
@@ -2132,6 +2132,11 @@ Light:
 Transform:
   m_CorrespondingSourceObject: {fileID: 6207062658893619027, guid: 30136c7aac5f6f24599c1c8bda0b12c7, type: 3}
   m_PrefabInstance: {fileID: 442946097}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &194531639 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 311958599275628166, guid: de54972a47208bc44b1899aa1ff61dec, type: 3}
+  m_PrefabInstance: {fileID: 3466822811123069820}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &218775500
 GameObject:
@@ -11239,6 +11244,35 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1089761287187176508, guid: de54972a47208bc44b1899aa1ff61dec, type: 3}
   m_PrefabInstance: {fileID: 3466822811123069820}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &453342412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 194531639}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3df701b71fbb8d2439dcb1ad5691932c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  weaponType: 1
+  displayName: Weapon
+  ammoInGun: 10
+  magazineCapacity: 10
+  spareAmmo: 10
+  damage: 10
+  shootDelay: 0.2
+  reloadTime: 2
+  chargingWeapon: 0
+  isProjectileGun: 1
+  projectile: {fileID: 7635284503744290115, guid: 3dca38a4408c660449eb8402105c32fd, type: 3}
+  rotatingBarrel: {fileID: 803242025}
+  rotatingBarrelSpeed: 5
+  animator: {fileID: 0}
+  shotSound: {fileID: 0}
+  muzzleParticleSystem: {fileID: 0}
+  muzzleLight: {fileID: 0}
 --- !u!114 &453875878 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5282315805271164185, guid: 23517c34b6e80cd42be7726522422c16, type: 3}
@@ -12743,6 +12777,7 @@ MonoBehaviour:
   fadeDuration: 5
   playerAmmo: {fileID: 1334985270}
   grenadeAmmo: {fileID: 1164114373}
+  myWeaponSwitcher: {fileID: 963194232}
   myPlayerMovement: {fileID: 1791352170}
   myShoot: {fileID: 963194230}
   myThrowable: {fileID: 2078650657}
@@ -14681,6 +14716,11 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 647132492}
   m_Mesh: {fileID: -2432090755550338912, guid: 13ebea47617951644868e2444005a5a6, type: 3}
+--- !u!1 &652971060 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8588762478436785815, guid: fa89aac50be315d4eb1dcc46e9643cfe, type: 3}
+  m_PrefabInstance: {fileID: 3386277589788384094}
+  m_PrefabAsset: {fileID: 0}
 --- !u!115 &691100108
 MonoScript:
   m_ObjectHideFlags: 0
@@ -22078,6 +22118,7 @@ GameObject:
   - component: {fileID: 963194229}
   - component: {fileID: 963194230}
   - component: {fileID: 963194231}
+  - component: {fileID: 963194232}
   m_Layer: 0
   m_Name: PlayerCamera
   m_TagString: MainCamera
@@ -22192,23 +22233,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _maximumForce: 100
   MaxChargeTime: 2
-  playerWeaponDamage: 100
-  playerAmmoInGun: 10
-  playerMagazineCapacity: 10
-  playerSpareAmmo: 10
+  currentWeapon: {fileID: 0}
   isReloading: 0
-  reloadTime: 2.7
-  shootDelay: 0.2
   isShooting: 0
-  handgunAnimator: {fileID: 1601225950419963927}
-  handgunShot: {fileID: 6947253476261775021}
-  muzzleParticleSystem: {fileID: 1875861742}
-  muzzleLight: {fileID: 1772051246}
-  chargingWeapon: 0
-  isProjectileGun: 1
-  projectile: {fileID: 7635284503744290115, guid: 3dca38a4408c660449eb8402105c32fd, type: 3}
-  rotatingBarrel: {fileID: 803242025}
-  rotatingBarrelSpeed: 60
   shootableLayers:
     serializedVersion: 2
     m_Bits: 16385
@@ -22341,6 +22368,30 @@ MonoBehaviour:
       enableFptlForForwardOpaque: 0
       enableBigTilePrepass: 0
       isFptlEnabled: 0
+--- !u!114 &963194232
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963194225}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2640122986e4b4e46954e864897960c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  shoot: {fileID: 963194230}
+  slots:
+  - {fileID: 6947253476261775022}
+  - {fileID: 453342412}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  startingSlot: 0
 --- !u!1 &985700609
 GameObject:
   m_ObjectHideFlags: 0
@@ -30812,8 +30863,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 506435ec1937f63498f66ebff0b431e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ammoFor: 0
   ammoAmount: 10
-  myShoot: {fileID: 0}
+  myWeaponSwitcher: {fileID: 0}
 --- !u!1 &1406597206
 GameObject:
   m_ObjectHideFlags: 0
@@ -55555,11 +55607,6 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: 2, y: 2.5, z: -30.501001}
   m_TimeToStationary: 0.5
---- !u!95 &1601225950419963927 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 1601225950437174568, guid: fa89aac50be315d4eb1dcc46e9643cfe, type: 3}
-  m_PrefabInstance: {fileID: 3386277589788384094}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2406669737922636551
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -55778,7 +55825,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8969685380737385517, guid: fa89aac50be315d4eb1dcc46e9643cfe, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1875861740}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8588762478436785815, guid: fa89aac50be315d4eb1dcc46e9643cfe, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6947253476261775022}
   m_SourcePrefab: {fileID: 100100000, guid: fa89aac50be315d4eb1dcc46e9643cfe, type: 3}
 --- !u!1001 &3466822811123069820
 PrefabInstance:
@@ -55835,7 +55885,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 311958599275628166, guid: de54972a47208bc44b1899aa1ff61dec, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 453342412}
   m_SourcePrefab: {fileID: 100100000, guid: de54972a47208bc44b1899aa1ff61dec, type: 3}
 --- !u!1001 &4670020959968725547
 PrefabInstance:
@@ -56096,11 +56149,35 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4721f76dc395a0343ade79ce856e60fc, type: 3}
---- !u!82 &6947253476261775021 stripped
-AudioSource:
-  m_CorrespondingSourceObject: {fileID: 6947253476346100626, guid: fa89aac50be315d4eb1dcc46e9643cfe, type: 3}
-  m_PrefabInstance: {fileID: 3386277589788384094}
+--- !u!114 &6947253476261775022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 652971060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3df701b71fbb8d2439dcb1ad5691932c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  weaponType: 0
+  displayName: Weapon
+  ammoInGun: 10
+  magazineCapacity: 10
+  spareAmmo: 10
+  damage: 10
+  shootDelay: 0.2
+  reloadTime: 2
+  chargingWeapon: 0
+  isProjectileGun: 0
+  projectile: {fileID: 0}
+  rotatingBarrel: {fileID: 0}
+  rotatingBarrelSpeed: 0
+  animator: {fileID: 0}
+  shotSound: {fileID: 0}
+  muzzleParticleSystem: {fileID: 0}
+  muzzleLight: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
